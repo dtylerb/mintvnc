@@ -1,0 +1,98 @@
+# mintvnc 0.8.12
+
+Bare-bones VNC server for Linux Mint Cinnamon, Wayland and X11.
+
+Tested on NVIDIA with an Android viewer (AVNC). AMD and Intel are **untested**;
+reports are welcome.
+
+## Install and run
+
+    ./install.sh --daemon      # start at boot
+    ./install.sh               # or install only, then run: mintvnc -v
+
+Daemon options go after `--daemon`, e.g. `./install.sh --daemon --listen <VPN IP>`.
+Logs: `journalctl -u mintvnc -f`.
+
+Connect any VNC viewer to `<workstation>:5900`.
+
+Options: `--listen <ip>`, `--port <n>`, `--fps <n>`, `--modifier <n>`, `-v`.
+
+`--fps` is a ceiling (default 60). The real rate also depends on screen size,
+how much is changing and the network; `-v` shows the time per update.
+
+## Settings window
+
+Run `mintvnc-config`, or open **mintvnc Settings** from the menu: daemon options,
+start at boot, stop, and the password. Saving daemon options asks for an admin
+password and restarts the daemon.
+
+## Password
+
+    mintvnc --set-password             # as your own user, no sudo
+    rm ~/.config/mintvnc/passwd        # back to no password
+
+No restart needed. Standard VNC authentication: only the first 8 characters
+count.
+
+**There is no password until you set one, and never any encryption.** By default it listens on every
+interface; use `--listen <VPN IP>` to limit it.
+
+## Debian package
+
+    sh scripts/build-deb.sh
+    ./install.sh --uninstall                       # only if installed that way
+    sudo apt install ./dist/mintvnc_0.8.12_all.deb
+    sudo apt remove mintvnc                        # or: purge
+
+The package enables the daemon for the user who installs it. Daemon options go
+in `/etc/default/mintvnc`, then `sudo systemctl restart mintvnc`.
+
+## How it works
+
+- Screen: a root helper (`mintvnc-capture.service`) reads the active DRM/KMS
+  framebuffers and passes them as DMA-BUFs to the server, which converts them
+  with EGL.
+- Where there is no such framebuffer (NVIDIA on X11, including the LightDM login
+  screen) the helper reads the X server instead, with shared memory and XDamage.
+- While a viewer is connected to a Wayland session, Cinnamon is told to repaint
+  whole frames (through its `Eval` D-Bus method), which avoids a stale second
+  pointer. This costs some performance and is undone on disconnect.
+- Monitor layout: read from Cinnamon over D-Bus.
+- Input: virtual keyboard and pointer through `/dev/uinput`.
+- Protocol: RFB 3.3-3.8, ZRLE or Raw, only changed areas are sent.
+
+## Source layout
+
+| File in `mintvnc/` | Purpose |
+| --- | --- |
+| `__main__.py` | daemon entry point and options |
+| `server.py` | VNC (RFB) protocol |
+| `capture.py`, `egl.py` | building the picture |
+| `helper.py`, `x11grab.py` | root capture helper (standard library only) |
+| `inputdev.py` | keyboard and pointer |
+| `redraw.py`, `session.py` | full redraws, login session queries |
+| `pixels.py`, `auth.py` | pixel formats, password |
+| `gui.py`, `apply.py` | settings window and its root side |
+
+## Requirements
+
+- NVIDIA: proprietary driver with `nvidia-drm.modeset=1`
+  (`cat /sys/module/nvidia_drm/parameters/modeset` should print `Y`).
+
+## Troubleshooting
+
+    mintvnc -v
+    journalctl -u mintvnc-capture
+
+## Known limits
+
+- On NVIDIA X11 the capture is slower than on Wayland and can still show brief
+  wrong-content bands.
+- Anyone who can reach the port can see the login screen (set a password).
+- Keyboard mapping assumes a US layout.
+- Monitors on one GPU only; rotated monitors are untested and may look wrong.
+- No clipboard or audio.
+
+## License
+
+GPL-3.0-or-later. See `LICENSE`.

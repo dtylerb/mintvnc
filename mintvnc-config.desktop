@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=mintvnc Settings
+Comment=Configure the mintvnc VNC server
+Exec=mintvnc-config
+Icon=preferences-desktop-remote-desktop
+Categories=Settings;

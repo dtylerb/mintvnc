@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.8.12
+First public release.
+
+- VNC server for Linux Mint Cinnamon on Wayland and X11, including the login screen.
+- Screen capture through DRM/KMS and EGL, with an X server fallback for NVIDIA on X11.
+- Multi-monitor support; only changed areas are sent (ZRLE or Raw).
+- Keyboard and pointer control; a tap stays the primary button in left-handed mode.
+- Optional VNC password.
+- Settings window (`mintvnc-config`) for the daemon options and password.
+- Start at boot with `install.sh --daemon`, or build a `.deb` with `scripts/build-deb.sh`.
+
+Tested on NVIDIA with AVNC on Android. AMD and Intel are untested.
