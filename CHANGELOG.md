@@ -11,4 +11,4 @@ First public release.
 - Settings window (`mintvnc-config`) for the daemon options and password.
 - Start at boot with `install.sh --daemon`, or build a `.deb` with `scripts/build-deb.sh`.
 
-Tested on NVIDIA with AVNC on Android. AMD and Intel are untested.
+Tested on AMD, Intel and NVIDIA GPUs, on both X11 and Wayland.
