@@ -2,7 +2,7 @@
 
 Bare-bones VNC server for Linux Mint Cinnamon, Wayland and X11.
 
-Although most of my testing has been done using an Nvidia GPU on Wayland, I have now successfully tested this using an AMD GPU and an Intel GPU, and an Nvidia GPU on both x11 and Wayland.
+Although most of my testing has been done using an Nvidia GPU on Wayland, I have now successfully tested this using an AMD GPU, an Intel GPU, and an Nvidia GPU on both x11 and Wayland.
 
 ## Install and run
 
