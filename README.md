@@ -2,8 +2,10 @@
 
 Bare-bones VNC server for Linux Mint Cinnamon, Wayland and X11.
 
-Tested on NVIDIA with an Android viewer (AVNC). AMD and Intel are **untested**;
+- Tested on NVIDIA with an Android viewer (AVNC).
 reports are welcome.
+- I have now also done some testing on an Intel iGPU using both Wayland and x11 and connecting with Remmina.
+-  AMD is mostly **untested**;
 
 ## Install and run
 
