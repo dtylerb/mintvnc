@@ -2,6 +2,7 @@
 import os
 import pwd
 import shlex
+import socket
 import subprocess
 import sys
 
@@ -50,6 +51,17 @@ def read_options():
 def systemctl_query(*args):
     return subprocess.run(["systemctl", *args], capture_output=True,
                           text=True).stdout.strip()
+
+
+def connect_text(options):
+    """What to type into a viewer on the same network."""
+    listen, port = options["listen"], options["port"]
+    if listen.startswith("127."):
+        return "Only from this computer"
+    if listen != "0.0.0.0":
+        # the host name need not lead to the one address being listened on
+        return f"{listen}:{port}"
+    return f"{socket.gethostname()}:{port}"
 
 
 class Window(Gtk.Window):
@@ -112,6 +124,10 @@ class Window(Gtk.Window):
         pw_buttons.pack_start(set_button, False, False, 0)
         add(None, pw_buttons)
 
+        add(None, Gtk.Separator())
+        self.address = add("Connect to", Gtk.Label(xalign=0, selectable=True),
+                           "Enter this in a viewer on the same network")
+
         # The password file lives in the home of the user the daemon runs as.
         daemon_user = systemctl_query("show", "mintvnc", "-p", "User", "--value")
         me = pwd.getpwuid(os.getuid()).pw_name
@@ -136,6 +152,10 @@ class Window(Gtk.Window):
             self.remove_button.set_sensitive(has)
         else:
             self.password_state.set_text("Belongs to another user")
+        # From the saved settings, not from fields that are not applied yet.
+        text = connect_text(read_options())
+        if text != self.address.get_text():  # keeps a selection for copying
+            self.address.set_text(text)
         return True
 
     def message(self, text, kind=Gtk.MessageType.INFO, buttons=Gtk.ButtonsType.OK):

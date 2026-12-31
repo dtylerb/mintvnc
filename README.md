@@ -1,4 +1,4 @@
-# mintvnc 0.8.12
+# mintvnc 0.8.14
 
 Bare-bones VNC server for Linux Mint Cinnamon, Wayland and X11.
 
@@ -22,7 +22,8 @@ how much is changing and the network; `-v` shows the time per update.
 ## Settings window
 
 Run `mintvnc-config`, or open **mintvnc Settings** from the menu: daemon options,
-start at boot, stop, and the password. Saving daemon options asks for an admin
+start at boot, stop, and the password. The bottom of the window shows the
+host name and port to connect to from the local network. Saving daemon options asks for an admin
 password and restarts the daemon.
 
 ## Password
@@ -40,7 +41,7 @@ interface; use `--listen <VPN IP>` to limit it.
 
     sh scripts/build-deb.sh
     ./install.sh --uninstall                       # only if installed that way
-    sudo apt install ./dist/mintvnc_0.8.12_all.deb
+    sudo apt install ./dist/mintvnc_0.8.14_all.deb
     sudo apt remove mintvnc                        # or: purge
 
 The package enables the daemon for the user who installs it. Daemon options go

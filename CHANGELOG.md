@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.14
+- The settings window shows the host name and port to connect to from the local network.
+
 ## 0.8.12
 First public release.
 
