@@ -154,6 +154,13 @@ if [ -d /run/systemd/system ]; then
         echo "mintvnc: could not start; see journalctl -u mintvnc" >&2
 fi
 echo "mintvnc is set up for user $TARGET (options: /etc/default/mintvnc)."
+
+# A popup on that user's desktop, if an NVIDIA system is not ready for mintvnc.
+# Through their systemd manager, which knows the display and outlives the install.
+if [ -d /run/systemd/system ]; then
+    systemd-run --user --machine="$TARGET@.host" --collect --quiet \
+        /usr/bin/mintvnc-config --nvidia-check >/dev/null 2>&1 || true
+fi
 END
 
 cat > "$PKG/DEBIAN/prerm" <<'END'

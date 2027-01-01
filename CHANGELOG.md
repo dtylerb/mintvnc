@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.15
+- On NVIDIA systems, a popup after installation and in the settings window explains
+  what to do if the proprietary driver or `modeset=1` is missing.
+- Fix a key staying down and repeating if Shift was released before it.
+- Rotated monitors (portrait and upside down) are now shown the right way up.
+
 ## 0.8.14
 - The settings window shows the host name and port to connect to from the local network.
 

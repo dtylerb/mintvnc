@@ -104,6 +104,17 @@ class InputDevice:
         with self.lock:
             if not down:
                 code = held.pop(keysym, None)
+                if code is None and keysym in KEYMAP:
+                    # Released under another name than it was pressed: letting go
+                    # of Shift first turns "A" into "a", "!" into "1". Without
+                    # this the key stays down and repeats.
+                    code = KEYMAP[keysym][0]
+                    names = [name for name, held_code in held.items()
+                             if held_code == code]
+                    if not names:
+                        return
+                    for name in names:
+                        del held[name]
                 if code is not None and code not in held.values():
                     if code in SHIFTS:
                         time.sleep(SHIFT_DELAY)  # viewers send these back to back

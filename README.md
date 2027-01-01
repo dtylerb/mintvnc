@@ -1,4 +1,4 @@
-# mintvnc 0.8.14
+# mintvnc 0.8.15
 
 Bare-bones VNC server for Linux Mint Cinnamon, Wayland and X11.
 
@@ -41,7 +41,7 @@ interface; use `--listen <VPN IP>` to limit it.
 
     sh scripts/build-deb.sh
     ./install.sh --uninstall                       # only if installed that way
-    sudo apt install ./dist/mintvnc_0.8.14_all.deb
+    sudo apt install ./dist/mintvnc_0.8.15_all.deb
     sudo apt remove mintvnc                        # or: purge
 
 The package enables the daemon for the user who installs it. Daemon options go
@@ -77,7 +77,9 @@ in `/etc/default/mintvnc`, then `sudo systemctl restart mintvnc`.
 ## Requirements
 
 - NVIDIA: proprietary driver with `nvidia-drm.modeset=1`
-  (`cat /sys/module/nvidia_drm/parameters/modeset` should print `Y`).
+  (`sudo cat /sys/module/nvidia_drm/parameters/modeset` should print `Y`).
+  If either is missing, a popup after installation and in the settings window
+  says what to do.
 
 ## Troubleshooting
 
@@ -90,7 +92,7 @@ in `/etc/default/mintvnc`, then `sudo systemctl restart mintvnc`.
   wrong-content bands.
 - Anyone who can reach the port can see the login screen (set a password).
 - Keyboard mapping assumes a US layout.
-- Monitors on one GPU only; rotated monitors are untested and may look wrong.
+- Monitors on one GPU only.
 - No clipboard or audio.
 
 ## License

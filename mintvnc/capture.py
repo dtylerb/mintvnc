@@ -21,6 +21,27 @@ DC_NAME = "org.cinnamon.Muffin.DisplayConfig"
 DC_PATH = "/org/cinnamon/Muffin/DisplayConfig"
 
 
+def _turned(s, t, transform):
+    """Where a point of the monitor's panel lands on the desktop. Both points are
+    fractions of the width and height; transform is Cinnamon's number for the
+    monitor: 0-3 are quarter turns, 4-7 the same mirrored."""
+    return ((s, t), (1 - t, s), (1 - s, 1 - t), (t, 1 - s),
+            (1 - s, t), (1 - t, 1 - s), (s, 1 - t), (t, s))[transform]
+
+
+def _corners(plane, panel_w, panel_h, rect):
+    """Desktop positions of the four corners of a plane's image, in the image's
+    own order: top left, top right, bottom left, bottom right."""
+    x, y, w, h, transform = rect
+    cx, cy, cw, ch = plane["crtc"]
+    corners = [((cx + dx * cw) / panel_w, (cy + dy * ch) / panel_h)
+               for dy in (0, 1) for dx in (0, 1)]
+    if plane.get("rotation", 1) & 4:  # the display hardware turns it 180 degrees
+        corners.reverse()
+    return [(x + s * w, y + t * h)
+            for s, t in (_turned(*corner, transform) for corner in corners)]
+
+
 def _key(connector):
     """The kernel says HDMI-A-1 where the compositor may say HDMI-1."""
     return re.sub(r"^HDMI-[AB]-", "HDMI-", connector)
@@ -62,7 +83,8 @@ class Capturer:
         return json.loads(data), fds
 
     def _read_layout(self):
-        """{connector: (x, y, w, h)} in desktop coordinates, from Cinnamon."""
+        """{connector: (x, y, w, h, transform)} from Cinnamon, the rectangle in
+        desktop coordinates."""
         now = time.monotonic()
         if now - self.layout_stamp < 2:
             return self.layout
@@ -84,7 +106,7 @@ class Capturer:
                         w, h = h, w
                     if props.get("layout-mode", 1) == 1:
                         w, h = round(w / scale), round(h / scale)
-                    layout[_key(spec[0])] = (x, y, w, h)
+                    layout[_key(spec[0])] = (x, y, w, h, transform)
             self.layout = layout
         except Exception as e:
             self.layout = {}  # logged out: do not keep the old arrangement
@@ -95,7 +117,7 @@ class Capturer:
         return self.layout
 
     def _place(self, outputs):
-        """Return (width, height, [(output, rect)])."""
+        """Return (width, height, [(output, (x, y, w, h, transform))])."""
         layout = self._read_layout()
         if all(_key(o["name"]) in layout for o in outputs):
             placed = [(o, layout[_key(o["name"])]) for o in outputs]
@@ -103,7 +125,7 @@ class Capturer:
             placed, x = [], 0
             for o in sorted(outputs, key=lambda o: o["name"]):
                 p = o["planes"][0]
-                placed.append((o, (x, 0, p["crtc"][2], p["crtc"][3])))
+                placed.append((o, (x, 0, p["crtc"][2], p["crtc"][3], 0)))
                 x += p["crtc"][2]
         width = max(r[0] + r[2] for _, r in placed)
         height = max(r[1] + r[3] for _, r in placed)
@@ -128,18 +150,17 @@ class Capturer:
             width, height, placed = self._place(outputs)
             quads = []
             pointer = None
-            for output, (x, y, w, h) in placed:
-                primary = output["planes"][0]
-                # scale from monitor pixels to desktop coordinates
-                kx, ky = w / primary["crtc"][2], h / primary["crtc"][3]
+            for output, rect in placed:
+                # the panel's own size, which a turned monitor does not swap
+                panel_w, panel_h = output["planes"][0]["crtc"][2:]
                 for plane in output["planes"]:
                     cursor = plane["kind"] == "cursor"
-                    cx, cy, cw, ch = plane["crtc"]
+                    corners = _corners(plane, panel_w, panel_h, rect)
                     if cursor:
                         # top-left of the cursor image; the hotspot is not known
-                        pointer = (round(x + cx * kx), round(y + cy * ky))
-                    quads.append((plane, (x + cx * kx, y + cy * ky, cw * kx, ch * ky),
-                                  cursor))
+                        pointer = (round(min(px for px, _ in corners)),
+                                   round(min(py for _, py in corners)))
+                    quads.append((plane, corners, cursor))
             self.pointer = pointer
             return self.renderer.render(width, height, quads, fds)
         finally:

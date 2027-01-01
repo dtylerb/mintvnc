@@ -97,3 +97,8 @@ else
     sudo systemctl try-restart mintvnc.service 2>/dev/null || true
     echo "Done. Run: mintvnc -v"
 fi
+
+# A popup, if this is an NVIDIA system that is not ready for mintvnc
+if [ -n "$DISPLAY$WAYLAND_DISPLAY" ]; then
+    nohup /usr/local/bin/mintvnc-config --nvidia-check >/dev/null 2>&1 &
+fi

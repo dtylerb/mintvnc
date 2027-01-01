@@ -201,6 +201,7 @@ class Card:
                 continue
             info.update(
                 kind=kind,
+                rotation=props.get("rotation", 1),
                 crtc=[signed(props.get("CRTC_X", 0)), signed(props.get("CRTC_Y", 0)),
                       props.get("CRTC_W", info["width"]),
                       props.get("CRTC_H", info["height"])],
@@ -221,6 +222,27 @@ def pick_card(cards):
     return max(cards, key=lambda c: len(outputs(c.fd)), default=None)
 
 
+def publish_modeset():
+    """Let the settings window see nvidia-drm's modeset, which only root can."""
+    try:
+        with open("/sys/module/nvidia_drm/parameters/modeset") as f:
+            value = f.read().strip()
+    except FileNotFoundError:
+        if not os.path.exists("/sys/module/nvidia"):
+            return
+        value = "N"
+    path = os.path.join(os.path.dirname(SOCKET), "modeset")
+    try:
+        with open(path) as f:
+            if f.read() == value:
+                return
+    except FileNotFoundError:
+        pass
+    with open(path, "w") as f:
+        os.fchmod(f.fileno(), 0o644)
+        f.write(value)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--uid", type=int, required=True)
@@ -235,6 +257,7 @@ def main():
     os.umask(old)
     os.chown(SOCKET, args.uid, -1)
     server.listen(4)
+    publish_modeset()
 
     cards = {}
     while True:
@@ -249,6 +272,7 @@ def main():
             try:
                 if not conn.recv(1):
                     continue
+                publish_modeset()  # the driver may load after the helper
                 for path in glob.glob("/dev/dri/card*"):
                     if path not in cards:
                         cards[path] = Card(path)

@@ -5,13 +5,14 @@ import shlex
 import socket
 import subprocess
 import sys
+import time
 
 import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
-from . import __version__, auth  # noqa: E402
+from . import __version__, auth, nvidia  # noqa: E402
 
 CONFIG = "/etc/default/mintvnc"
 APPLY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "apply.py")
@@ -62,6 +63,32 @@ def connect_text(options):
         # the host name need not lead to the one address being listened on
         return f"{listen}:{port}"
     return f"{socket.gethostname()}:{port}"
+
+
+def nvidia_warning(parent=None):
+    """Pop up what an NVIDIA system is missing, unless the user has had enough."""
+    text = nvidia.problem()
+    if text is None or nvidia.hidden():
+        return
+    dialog = Gtk.MessageDialog(transient_for=parent, modal=True,
+                               message_type=Gtk.MessageType.WARNING,
+                               buttons=Gtk.ButtonsType.OK,
+                               text="mintvnc: NVIDIA setup needed")
+    dialog.format_secondary_text(text)
+    for child in dialog.get_message_area().get_children():
+        child.set_selectable(True)  # so that the command can be copied
+    again = Gtk.CheckButton(label="Do not show again")
+    dialog.get_content_area().add(again)
+    again.show()
+    # keep the text from starting out selected
+    dialog.get_widget_for_response(Gtk.ResponseType.OK).grab_focus()
+    dialog.run()
+    if again.get_active():
+        try:
+            nvidia.hide()
+        except OSError as e:
+            print(e, file=sys.stderr)
+    dialog.destroy()
 
 
 class Window(Gtk.Window):
@@ -241,9 +268,14 @@ def main():
     if os.geteuid() == 0:
         print("Run mintvnc-config as your own user, without sudo.", file=sys.stderr)
         return 1
+    if sys.argv[1:] == ["--nvidia-check"]:  # used by the installers
+        time.sleep(2)  # the capture helper has only just been restarted
+        nvidia_warning()
+        return 0
     window = Window()
     window.connect("destroy", Gtk.main_quit)
     window.show_all()
+    nvidia_warning(window)
     Gtk.main()
     return 0
 

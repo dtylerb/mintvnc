@@ -228,7 +228,9 @@ class Renderer:
         self.size = (width, height)
 
     def render(self, width, height, quads, fds):
-        """quads: (buffer, (x, y, w, h) on canvas, blend), drawn in order."""
+        """quads: (buffer, corners, blend), drawn in order. corners are the
+        canvas positions of the buffer's top left, top right, bottom left and
+        bottom right, so that the image can be turned."""
         self._bind()
         try:
             if self.size != (width, height):
@@ -237,8 +239,8 @@ class Renderer:
             gl.glViewport(0, 0, width, height)
             gl.glClearColor(0, 0, 0, 1)
             gl.glClear(0x4000)
-            for buf, rect, blend in quads:
-                self._draw(width, height, buf, rect, blend, fds)
+            for buf, corners, blend in quads:
+                self._draw(width, height, buf, corners, blend, fds)
             out = np.empty((height, width, 4), dtype=np.uint8)
             gl.glPixelStorei(0x0D05, 1)
             gl.glReadPixels(0, 0, width, height, 0x1908, 0x1401, out.ctypes.data)
@@ -246,7 +248,7 @@ class Renderer:
         finally:
             self._unbind()
 
-    def _draw(self, width, height, buf, rect, blend, fds):
+    def _draw(self, width, height, buf, corners, blend, fds):
         attrs = [0x3057, buf["width"], 0x3056, buf["height"], 0x3271, buf["fourcc"]]
         modifier = self._modifier(buf, blend, fds)
         for (fd_i, offset, pitch), names in zip(buf["layers"], PLANE_ATTRS):
@@ -269,14 +271,12 @@ class Renderer:
                 gl.glTexParameteri(TEX_EXTERNAL, name, value)
             self.image_target(TEX_EXTERNAL, image)
 
-            x, y, w, h = rect
             sx, sy, sw, sh = buf["src"]
-            x0, x1 = 2 * x / width - 1, 2 * (x + w) / width - 1
-            # Canvas row 0 goes to GL row 0, so glReadPixels comes out top-down.
-            y0, y1 = 2 * y / height - 1, 2 * (y + h) / height - 1
             u0, u1 = sx / buf["width"], (sx + sw) / buf["width"]
             v0, v1 = sy / buf["height"], (sy + sh) / buf["height"]
-            pos = (f32 * 8)(x0, y0, x1, y0, x0, y1, x1, y1)
+            # Canvas row 0 goes to GL row 0, so glReadPixels comes out top-down.
+            pos = (f32 * 8)(*[value for x, y in corners
+                              for value in (2 * x / width - 1, 2 * y / height - 1)])
             uv = (f32 * 8)(u0, v0, u1, v0, u0, v1, u1, v1)
             for index, data in enumerate((pos, uv)):
                 gl.glVertexAttribPointer(index, 2, 0x1406, 0, 0, C.cast(data, vp))
