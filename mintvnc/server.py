@@ -73,8 +73,8 @@ class Client:
         """Give the viewer what was copied on the desktop."""
         try:
             if ENC_EXT_CLIPBOARD in self.encodings:
-                # Bare "\n" and no closing NUL, unlike the specification: AVNC
-                # would keep a "\r" or the NUL as part of the pasted text.
+                # Bare "\n" and no closing NUL, unlike the specification: some
+                # viewers keep a "\r" or the NUL as part of the pasted text.
                 raw = text.encode("utf-8", "replace")
                 self.send_ext_clipboard(
                     CLIP_PROVIDE | CLIP_TEXT,
