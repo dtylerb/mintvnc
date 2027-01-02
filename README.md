@@ -37,6 +37,13 @@ count.
 **There is no password until you set one, and never any encryption.** By default it listens on every
 interface; use `--listen <VPN IP>` to limit it.
 
+## Clipboard
+
+Plain text copied on either side can be pasted on the other. Only what is copied
+on the computer while a viewer is connected is sent to it. Some viewers, AVNC
+included, send their own clipboard when they connect; turn off clipboard sync in
+the viewer if you don't want that.
+
 ## Debian package
 
     sh scripts/build-deb.sh
