@@ -1,4 +1,4 @@
-# mintvnc 0.8.15
+# mintvnc 0.8.16
 
 Bare-bones VNC server for Linux Mint Cinnamon, Wayland and X11.
 
@@ -41,7 +41,7 @@ interface; use `--listen <VPN IP>` to limit it.
 
     sh scripts/build-deb.sh
     ./install.sh --uninstall                       # only if installed that way
-    sudo apt install ./dist/mintvnc_0.8.15_all.deb
+    sudo apt install ./dist/mintvnc_0.8.16_all.deb
     sudo apt remove mintvnc                        # or: purge
 
 The package enables the daemon for the user who installs it. Daemon options go
@@ -59,6 +59,7 @@ in `/etc/default/mintvnc`, then `sudo systemctl restart mintvnc`.
   pointer. This costs some performance and is undone on disconnect.
 - Monitor layout: read from Cinnamon over D-Bus.
 - Input: virtual keyboard and pointer through `/dev/uinput`.
+- Clipboard: read and set through Cinnamon's `Eval` D-Bus method.
 - Protocol: RFB 3.3-3.8, ZRLE or Raw, only changed areas are sent.
 
 ## Source layout
@@ -70,6 +71,7 @@ in `/etc/default/mintvnc`, then `sudo systemctl restart mintvnc`.
 | `capture.py`, `egl.py` | building the picture |
 | `helper.py`, `x11grab.py` | root capture helper (standard library only) |
 | `inputdev.py` | keyboard and pointer |
+| `clipboard.py` | clipboard sharing |
 | `redraw.py`, `session.py` | full redraws, login session queries |
 | `pixels.py`, `auth.py` | pixel formats, password |
 | `gui.py`, `apply.py` | settings window and its root side |
@@ -93,7 +95,9 @@ in `/etc/default/mintvnc`, then `sudo systemctl restart mintvnc`.
 - Anyone who can reach the port can see the login screen (set a password).
 - Keyboard mapping assumes a US layout.
 - Monitors on one GPU only.
-- No clipboard or audio.
+- The clipboard is shared as plain text only, and not at the login screen. Viewers
+  without UTF-8 clipboard support get Latin-1 characters only.
+- No audio.
 
 ## License
 

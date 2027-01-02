@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.16
+- Clipboard sharing with the viewer, plain text, in both directions.
+
 ## 0.8.15
 - On NVIDIA systems, a popup after installation and in the settings window explains
   what to do if the proprietary driver or `modeset=1` is missing.
